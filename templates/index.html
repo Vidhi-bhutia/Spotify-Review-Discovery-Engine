@@ -256,9 +256,14 @@
                     <p class="card-description">
                         Instead of sending the entire dataset of hundreds of reviews to Gemini (which would blow our API rate limits), the engine sends only the 3-5 representative reviews identified for each cluster. Gemini performs root-cause and opportunity synthesis and returns a strict structured JSON payload defining the product themes and feature suggestions.
                     </p>
-                    <button class="btn-spotify" id="btn-ai-analysis" onclick="executeAIAnalysis()">
-                        <i class="fa-solid fa-brain"></i> Synthesize with Gemini
-                    </button>
+                    <div style="display: flex; gap: 12px; align-items: center;">
+                        <button class="btn-spotify" id="btn-ai-analysis" onclick="executeAIAnalysis()">
+                            <i class="fa-solid fa-brain"></i> Synthesize with Gemini
+                        </button>
+                        <button class="btn-spotify" id="btn-print-ai" onclick="printPanel('panel-step-4')" style="background-color: #121212; border: 1px solid var(--spotify-green); color: var(--spotify-green); display: none;">
+                            <i class="fa-solid fa-file-pdf"></i> Download PDF Report
+                        </button>
+                    </div>
                 </div>
                 
                 <div class="ai-results-container" id="ai-results-container" style="display: none;">
@@ -359,7 +364,10 @@
                     </div>
                 </div>
                 
-                <div style="text-align: right; margin-top: 24px;">
+                <div style="text-align: right; margin-top: 24px; display: flex; justify-content: flex-end; gap: 12px;">
+                    <button class="btn-spotify" onclick="printPanel('panel-step-5')" style="background-color: #121212; border: 1px solid var(--spotify-green); color: var(--spotify-green); border-radius: 20px; padding: 12px 24px; font-weight: 700;">
+                        <i class="fa-solid fa-file-pdf"></i> Download PDF Dashboard
+                    </button>
                     <button class="btn-spotify" onclick="nextStep()" style="border-radius: 20px; padding: 12px 24px; font-weight: 700;">
                         Next: Export Results <i class="fa-solid fa-arrow-right" style="margin-left: 8px;"></i>
                     </button>
@@ -383,6 +391,16 @@
                         <i class="fa-solid fa-file-lines export-icon" style="color: var(--spotify-yellow);"></i>
                         <h4 style="margin: 0 0 8px 0;">Markdown PM Report</h4>
                         <p style="color: var(--spotify-text-secondary); font-size: 12px; margin: 0;">Get a pre-formatted PM insights report suitable for fellowship portfolios.</p>
+                    </div>
+                    <div class="export-card" onclick="printPanel('panel-step-4')">
+                        <i class="fa-solid fa-file-pdf export-icon" style="color: #ff7675;"></i>
+                        <h4 style="margin: 0 0 8px 0;">AI Synthesis PDF</h4>
+                        <p style="color: var(--spotify-text-secondary); font-size: 12px; margin: 0;">Print or download the formatted AI cluster cards & feature roadmap as PDF.</p>
+                    </div>
+                    <div class="export-card" onclick="printPanel('panel-step-5')">
+                        <i class="fa-solid fa-chart-pie export-icon" style="color: var(--spotify-green);"></i>
+                        <h4 style="margin: 0 0 8px 0;">Interactive Dashboard PDF</h4>
+                        <p style="color: var(--spotify-text-secondary); font-size: 12px; margin: 0;">Print or download the entire feedback dashboard including charts and review feeds as PDF.</p>
                     </div>
                 </div>
                 

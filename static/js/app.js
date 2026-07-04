@@ -570,6 +570,12 @@ function renderAIAnalysis(results) {
     const container = document.getElementById("ai-results-container");
     container.innerHTML = "";
     
+    // Enable print button
+    const printBtn = document.getElementById("btn-print-ai");
+    if (printBtn) {
+        printBtn.style.display = "inline-flex";
+    }
+    
     Object.keys(results).forEach(key => {
         const idx = parseInt(key);
         const data = results[key];
@@ -1136,4 +1142,139 @@ function renderStrategyStats(strategies) {
         `;
         tbody.appendChild(tr);
     }
+}
+
+// Print / save specific panel as formatted PDF/HTML
+function printPanel(panelId) {
+    const panel = document.getElementById(panelId);
+    if (!panel) return;
+    
+    // Create print window
+    const printWindow = window.open('', '_blank', 'width=1200,height=800');
+    if (!printWindow) {
+        alert("Pop-up blocked! Please allow pop-ups to print/download reports.");
+        return;
+    }
+    
+    // Get style tags and links from parent document
+    let styles = "";
+    document.querySelectorAll("link[rel='stylesheet'], style").forEach(node => {
+        styles += node.outerHTML;
+    });
+    
+    // Add custom printing styles to convert dark-mode to high-fidelity print white background
+    const printStyle = `
+        <style>
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+                font-family: 'Montserrat', sans-serif !important;
+                padding: 40px !important;
+            }
+            .step-panel {
+                display: block !important;
+            }
+            /* Hide UI action buttons and controls in printing */
+            .btn-spotify, button, .sidebar, .sidebar-footer, .content-header, .dashboard-filters, details summary {
+                display: none !important;
+            }
+            .spotify-card, .chart-card, .stat-item {
+                background: #f8f9fa !important;
+                border: 1px solid #dee2e6 !important;
+                color: #000000 !important;
+                box-shadow: none !important;
+                margin-bottom: 24px !important;
+                padding: 20px !important;
+            }
+            .card-title, .stat-label, th {
+                color: #333333 !important;
+            }
+            .stat-val, .insight-val, td, pre, .ai-cluster-header span {
+                color: #000000 !important;
+            }
+            .ai-cluster-body {
+                display: block !important;
+                background: #ffffff !important;
+                border: 1px solid #dee2e6 !important;
+            }
+            .ai-cluster-row {
+                border: 1px solid #dee2e6 !important;
+                margin-bottom: 16px !important;
+            }
+            .ai-cluster-header {
+                background: #e9ecef !important;
+                color: #000000 !important;
+            }
+            pre {
+                background: #f1f3f5 !important;
+                border: 1px solid #dee2e6 !important;
+                color: #333333 !important;
+                white-space: pre-wrap !important;
+            }
+            table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+            }
+            th, td {
+                border: 1px solid #dee2e6 !important;
+                padding: 8px !important;
+                text-align: left !important;
+            }
+            th {
+                background-color: #f1f3f5 !important;
+            }
+            /* Keep SVGs/Plotly visible and properly sized */
+            .js-plotly-plot, .plotly, svg {
+                max-width: 100% !important;
+                height: auto !important;
+            }
+            /* Keep dynamic charts layout visible side by side */
+            .dashboard-grid {
+                display: grid !important;
+                grid-template-columns: 1fr 1fr !important;
+                gap: 20px !important;
+            }
+            @media print {
+                body {
+                    padding: 0 !important;
+                }
+                .page-break {
+                    page-break-before: always !important;
+                }
+            }
+        </style>
+    `;
+    
+    const title = panelId === "panel-step-4" ? "Spotify AI Synthesis Report" : "Spotify Insights Dashboard Report";
+    
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>${title}</title>
+            ${styles}
+            ${printStyle}
+        </head>
+        <body>
+            <h1 style="margin: 0 0 6px 0; font-weight: 800; color: #000000;">${title}</h1>
+            <p style="color: #666; font-size: 13px; margin: 0 0 24px 0;">Generated via Spotify PM Discovery Engine on ${new Date().toLocaleDateString()}</p>
+            <hr style="border: 0; border-top: 1px solid #dee2e6; margin: 0 0 30px 0;" />
+            
+            ${panel.innerHTML}
+            
+            <script>
+                window.onload = function() {
+                    // Open details disclosures so JSON is visible
+                    document.querySelectorAll('details').forEach(el => el.open = true);
+                    
+                    setTimeout(() => {
+                        window.print();
+                        window.close();
+                    }, 800);
+                };
+            <\/script>
+        </body>
+        </html>
+    `);
+    printWindow.document.close();
 }

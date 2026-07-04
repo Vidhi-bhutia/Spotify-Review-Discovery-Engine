@@ -7,3 +7,5 @@ google-generativeai>=0.3.0
 plotly>=5.15.0
 google-play-scraper>=1.2.0
 python-dotenv>=1.0.0
+gunicorn>=21.2.0
+

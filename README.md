@@ -9,11 +9,11 @@ This workspace has been custom-optimized for the **Product Manager Fellowship Gr
 ## 🚀 Key Features & System Design
 
 ### 1. High-Volume Live Ingestion
-*   **Continuation Token Pagination**: The scraper in [scraper_manager.py](file:///c:/Users/LENOVO/OneDrive/Desktop/Projects/Spotify-Review-Discovery-Engine/scrapers/scraper_manager.py) operates on page-by-page continuation tokens (200 reviews/page) to bypass Google Play rate limits and safely fetch up to **5,000 live reviews** at scale.
+*   **Continuation Token Pagination**: The scraper in [scrapers/scraper_manager.py](scrapers/scraper_manager.py) operates on page-by-page continuation tokens (200 reviews/page) to bypass Google Play rate limits and safely fetch up to **5,000 live reviews** at scale.
 *   **Deduplication & Clean Ingestion**: Filters out duplicate text templates, short queries (fewer than 3 words), and non-English reviews.
 
 ### 2. Rating-Calibrated Sentiment Engine
-*   **Star Rating Ground Truth**: Replaced NLP-based sentiment ambiguities (VADER false-positives caused by sarcasm like *"Smart Shuffle is a joke"*) with strict star-rating calibration in [text_processor.py](file:///c:/Users/LENOVO/OneDrive/Desktop/Projects/Spotify-Review-Discovery-Engine/processing/text_processor.py).
+*   **Star Rating Ground Truth**: Replaced NLP-based sentiment ambiguities (VADER false-positives caused by sarcasm like *"Smart Shuffle is a joke"*) with strict star-rating calibration in [processing/text_processor.py](processing/text_processor.py).
     *   **1-2 Stars**: Guaranteed **Negative**
     *   **3 Stars**: Guaranteed **Neutral**
     *   **4-5 Stars**: Guaranteed **Positive**
@@ -23,7 +23,7 @@ This workspace has been custom-optimized for the **Product Manager Fellowship Gr
 *   Assigns a mathematical centroid and extracts the 3-5 most representative reviews per cluster.
 
 ### 4. Strategic Gemini AI Synthesis
-*   **Growth Team Prompt Engineering**: Restructured prompts in [gemini_client.py](file:///c:/Users/LENOVO/OneDrive/Desktop/Projects/Spotify-Review-Discovery-Engine/ai/gemini_client.py) that instruct Gemini to analyze feedback specifically through Spotify's growth goals (music discovery vs. repetitiveness).
+*   **Growth Team Prompt Engineering**: Restructured prompts in [ai/gemini_client.py](ai/gemini_client.py) that instruct Gemini to analyze feedback specifically through Spotify's growth goals (music discovery vs. repetitiveness).
 *   **PM Fellowship Deliverables Output**: Generates a structured JSON payload for each cluster defining:
     *   *Technical Root Causes* of recommendation repetition.
     *   *User Intent* (what they were trying to discover).
@@ -90,6 +90,39 @@ Launch the local web server:
 python app.py
 ```
 Open `http://127.0.0.1:5000` in your web browser to run the workflow wizard.
+
+---
+
+## 💾 Out-of-the-Box Demo & Database Seeding
+
+To ensure the application is immediately reviewable on portfolio presentations and remote deployments without running raw scrapers first:
+*   **Automatic Database Seeding**: On first startup, if the local SQLite database is empty, the engine automatically populates itself with **5,000 highly realistic, pre-clustered Spotify user reviews** along with pre-generated Gemini AI synthesis roadmaps.
+*   **Ready-to-Use Dashboard**: Open the web application and skip straight to **Step 5 (Insights Dashboard)** or **Step 6 (Export Results)** to view complete metrics, interactive Plotly charts, feature priority matrices, and PDF exports.
+*   **Full Custom Crawls**: You can click **Reset Pipeline** at any time to wipe the demo seed and run a fresh crawl of any size up to 5,000 live reviews.
+
+---
+
+## ☁️ Production Deployment Guide
+
+### Recommended Host: Render
+Because this engine utilizes SQLite3 to maintain local state, **Render is the highly recommended deployment platform** as it allows writing to local database files. 
+
+Follow these steps to deploy on Render as a **Web Service**:
+1.  **Repository**: Connect your GitHub repository to Render.
+2.  **Environment**: Select **Python** as the runtime.
+3.  **Build Command**:
+    ```bash
+    pip install -r requirements.txt
+    ```
+4.  **Start Command**:
+    ```bash
+    gunicorn app:app
+    ```
+5.  **Environment Variables**: Add your `GEMINI_API_KEY_1` variable under the Render environment settings. (The app will run in fallback mock mode if not supplied).
+6.  *Optional (Database Persistence)*: Under Render's disk settings, you can mount a persistent disk at `/data` and configure `DATABASE="/data/database.db"` in `config.py` to preserve crawled data across server restarts. (If you deploy without a persistent disk, the app works perfectly but will auto-reseed 5,000 reviews whenever the free instance restarts).
+
+### Vercel Deployment Notice
+Vercel is a serverless platform with a read-only filesystem (except `/tmp`). Deploying SQLite apps on Vercel is not recommended because the local database will reset after every request cold-start. For smooth portfolio presentations, deploy on Render.
 
 ---
 

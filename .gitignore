@@ -1,7 +1,10 @@
 .env
 .env/*
-.env.example
 .env.production
 .env.local
 .env.dev
 .env.testing
+__pycache__/
+*.pyc
+.vscode
+database.db

@@ -188,7 +188,7 @@ def export_summary_report(batch=0):
     if batch > 0:
         report.append(f"\n*Analysis Period: Batch {batch} ({start_date} to {end_date})*\n")
     else:
-        report.append("\n*Analysis Period: Full 2 Years Merged Dataset*\n")
+        report.append("\n*Analysis Period: Live Google Play Store Crawl*\n")
     report.append("*Prepared for: Spotify Product Management Fellowship*\n")
     report.append("---")
     report.append("### 1. Executive Summary")
