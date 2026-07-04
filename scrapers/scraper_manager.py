@@ -7,7 +7,6 @@ import random
 import datetime
 import urllib.parse
 import requests
-import feedparser
 from database import add_log, get_db_connection
 from config import (
     REDDIT_BATCH_SIZE, REDDIT_DELAY, REDDIT_MAX_RETRIES, REDDIT_TIMEOUT,
