@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spotify PM Discovery Engine - AI-Powered Review Analysis</title>
+    <!-- Montserrat Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Plotly.js CDN -->
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <!-- 1. LEFT SIDEBAR -->
+        <aside class="sidebar">
+            <div class="logo-container">
+                <i class="fa-brands fa-spotify fa-2xl" style="color: var(--spotify-green);"></i>
+                <div class="logo-text">Spotify PM<span>.Engine</span></div>
+            </div>
+            
+            <ul class="menu-list">
+                <a class="menu-item active" id="menu-step-1" onclick="switchStep(1)">
+                    <div class="menu-item-left">
+                        <div class="step-status"></div>
+                        <span>1. Collect Reviews</span>
+                    </div>
+                    <i class="fa-solid fa-cloud-arrow-down"></i>
+                </a>
+                <a class="menu-item" id="menu-step-2" onclick="switchStep(2)">
+                    <div class="menu-item-left">
+                        <div class="step-status"></div>
+                        <span>2. Clean Dataset</span>
+                    </div>
+                    <i class="fa-solid fa-broom"></i>
+                </a>
+                <a class="menu-item" id="menu-step-3" onclick="switchStep(3)">
+                    <div class="menu-item-left">
+                        <div class="step-status"></div>
+                        <span>3. Local NLP Analysis</span>
+                    </div>
+                    <i class="fa-solid fa-chart-simple"></i>
+                </a>
+                <a class="menu-item" id="menu-step-4" onclick="switchStep(4)">
+                    <div class="menu-item-left">
+                        <div class="step-status"></div>
+                        <span>4. Gemini AI Synthesis</span>
+                    </div>
+                    <i class="fa-solid fa-microchip"></i>
+                </a>
+                <a class="menu-item" id="menu-step-5" onclick="switchStep(5)">
+                    <div class="menu-item-left">
+                        <div class="step-status"></div>
+                        <span>5. Insights Dashboard</span>
+                    </div>
+                    <i class="fa-solid fa-table-columns"></i>
+                </a>
+                <a class="menu-item" id="menu-step-6" onclick="switchStep(6)">
+                    <div class="menu-item-left">
+                        <div class="step-status"></div>
+                        <span>6. Export Results</span>
+                    </div>
+                    <i class="fa-solid fa-download"></i>
+                </a>
+            </ul>
+            
+            <div class="sidebar-footer">
+                <button class="btn-reset-pipeline" id="btn-reset-sidebar" onclick="confirmResetPipeline()">
+                    <i class="fa-solid fa-rotate-left"></i> Reset Pipeline
+                </button>
+            </div>
+        </aside>
+        
+        <!-- 2. MAIN CONTENT AREA -->
+        <main class="main-content">
+            
+            <!-- Page Header -->
+            <div class="content-header">
+                <div>
+                    <span style="color: var(--spotify-text-secondary); text-transform: uppercase; font-size: 11px; font-weight: 700; letter-spacing: 1px;">Product Manager Research Tool</span>
+                    <h1 class="page-title" id="active-step-title">1. Collect Raw Reviews</h1>
+                </div>
+                <div>
+                    {% if has_active_keys %}
+                    <div class="api-badge active" id="key-badge">
+                        <i class="fa-solid fa-circle-check"></i> Gemini Active ({{ key_count }} Key{{ 's' if key_count > 1 else '' }} Rotated)
+                    </div>
+                    {% else %}
+                    <div class="api-badge fallback" id="key-badge" title="No valid custom API keys detected. Local heuristics fallback active.">
+                        <i class="fa-solid fa-triangle-exclamation"></i> Gemini Fallback (Mock Active)
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- STEP 1: COLLECT REVIEWS PANEL -->
+            <section class="step-panel active" id="panel-step-1">
+                <div class="spotify-card">
+                    <h3 class="card-title">Collect & Load Play Store Reviews</h3>
+                    <p class="card-description">
+                        This module fetches live user feedback for Spotify from the Google Play Store. The crawled dataset is analyzed holistically, allowing product managers to track feature complaints, recommendation algorithmic loops, and user sentiment trends to identify strategic discovery growth opportunities.
+                    </p>
+                    
+                    <!-- Cache Status Consent Card -->
+                    <div id="cache-status-card" style="display: none; border: 1px solid var(--spotify-green); background-color: #122212; border-radius: 8px; margin-bottom: 24px; padding: 16px 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
+                            <div>
+                                <h4 style="margin: 0 0 4px 0; color: var(--spotify-green); font-size: 14px;"><i class="fa-solid fa-circle-check"></i> Recent Reviews Cache Available</h4>
+                                <p style="color: var(--spotify-text-secondary); font-size: 12px; margin: 0;">Found <span id="cache-review-count" style="font-weight:700; color: #fff;">0</span> reviews loaded <span id="cache-hours-old" style="color:#fff;">0</span> hours ago.</p>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <input type="checkbox" id="check-use-cache" checked style="accent-color: var(--spotify-green); transform: scale(1.3); cursor: pointer;">
+                                <label for="check-use-cache" style="font-size: 13px; font-weight: 700; color: #fff; cursor: pointer;">Use Cached Data</label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-bottom: 24px; max-width: 400px;">
+                        <label class="spotify-label" for="dataset-scale">Live Crawl Scale (Target Count)</label>
+                        <select id="dataset-scale" class="spotify-input" style="background-color: #282828; border: 1px solid #444; border-radius: 4px; padding: 10px 14px; font-weight: 600;">
+                            <option value="100" selected>100 Live Reviews (Fast Scrape)</option>
+                            <option value="300">300 Live Reviews (Standard Scrape)</option>
+                            <option value="500">500 Live Reviews (Deep Scrape)</option>
+                            <option value="1000">1,000 Live Reviews (Max Live Scrape)</option>
+                            <option value="2000">2,000 Live Reviews (Deep Discovery Scrape)</option>
+                            <option value="3000">3,000 Live Reviews (Extreme Discovery Scrape)</option>
+                            <option value="5000">5,000 Live Reviews (Absolute Max Scrape)</option>
+                        </select>
+                    </div>
+                    
+                    <div style="display: flex; gap: 16px;">
+                        <button class="btn-spotify" id="btn-collect" onclick="executeCollection()">
+                            <i class="fa-solid fa-play"></i> Fetch & Load Reviews
+                        </button>
+                        <button class="btn-spotify" id="btn-run-all" onclick="runAllPipelineSteps()" style="background-color: #121212; color: var(--spotify-green); border: 1px solid var(--spotify-green);">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Run All Steps
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="spotify-card" id="collect-stats-card" style="display: none;">
+                    <h3 class="card-title">Collection Statistics & Database State</h3>
+                    <div class="stats-grid" style="margin-bottom: 24px;">
+                        <div class="stat-item">
+                            <div class="stat-val" id="stat-live-count">0</div>
+                            <div class="stat-label">Live Scraped</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-val" id="stat-batch-count">0</div>
+                            <div class="stat-label">Cleaned & Deduplicated</div>
+                        </div>
+                        <div class="stat-item" style="border-color: var(--spotify-green);">
+                            <div class="stat-val" id="stat-total-count" style="color: var(--spotify-green);">0</div>
+                            <div class="stat-label">Total Database Size</div>
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="spotify-table" style="width: 100%; border-collapse: collapse; margin-top: 10px;">
+                            <thead>
+                                <tr style="border-bottom: 1px solid #333; text-align: left;">
+                                    <th style="padding: 10px; color: var(--spotify-text-secondary); font-size: 11px; text-transform: uppercase;">Source</th>
+                                    <th style="padding: 10px; color: var(--spotify-text-secondary); font-size: 11px; text-transform: uppercase;">Strategy Used</th>
+                                    <th style="padding: 10px; color: var(--spotify-text-secondary); font-size: 11px; text-transform: uppercase;">Status</th>
+                                    <th style="padding: 10px; color: var(--spotify-text-secondary); font-size: 11px; text-transform: uppercase; text-align: right;">Reviews Collected</th>
+                                    <th style="padding: 10px; color: var(--spotify-text-secondary); font-size: 11px; text-transform: uppercase; text-align: right;">Time Taken</th>
+                                    <th style="padding: 10px; color: var(--spotify-text-secondary); font-size: 11px; text-transform: uppercase; text-align: right;">Retries</th>
+                                </tr>
+                            </thead>
+                            <tbody id="strategy-table-body">
+                                <!-- Populated dynamically via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- STEP 2: CLEAN REVIEWS PANEL -->
+            <section class="step-panel" id="panel-step-2">
+                <div class="spotify-card">
+                    <h3 class="card-title">Data Normalization & Cleaning</h3>
+                    <p class="card-description">
+                        Raw reviews collected from the app store contain noise, duplicate entries, extremely short ratings, and multi-lingual posts. This stage passes raw reviews through a cleaning pipeline: normalizing whitespaces, identifying duplicates, filtering posts with fewer than 3 words, and executing regex-based English stopwords checks.
+                    </p>
+                    <button class="btn-spotify" id="btn-clean" onclick="executeCleaning()">
+                        <i class="fa-solid fa-broom"></i> Clean Dataset
+                    </button>
+                </div>
+                
+                <div class="spotify-card" id="clean-stats-card" style="display: none;">
+                    <h3 class="card-title">Cleaning Metrics</h3>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-val" id="clean-stat-initial">0</div>
+                            <div class="stat-label">Initial Raw Reviews</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-val" id="clean-stat-dup" style="color: var(--spotify-yellow);">0</div>
+                            <div class="stat-label">Duplicates Removed</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-val" id="clean-stat-short" style="color: var(--spotify-yellow);">0</div>
+                            <div class="stat-label">Short/Empty Removed</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-val" id="clean-stat-lang" style="color: var(--spotify-yellow);">0</div>
+                            <div class="stat-label">Non-English Removed</div>
+                        </div>
+                        <div class="stat-item" style="border-color: var(--spotify-green);">
+                            <div class="stat-val" id="clean-stat-final" style="color: var(--spotify-green);">0</div>
+                            <div class="stat-label">Cleaned Dataset Size</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- STEP 3: LOCAL NLP ANALYSIS PANEL -->
+            <section class="step-panel" id="panel-step-3">
+                <div class="spotify-card">
+                    <h3 class="card-title">TF-IDF Vectorization & K-Means Clustering</h3>
+                    <p class="card-description">
+                        This stage clusters reviews locally without using external LLM tokens. The engine builds a TF-IDF (Term Frequency-Inverse Document Frequency) matrix representing the reviews, runs K-Means clustering, assigns each review a cluster ID, calculates sentiment scoring (VADER fallback), and picks 3 to 5 reviews closest to each cluster centroid as the representative reviews.
+                    </p>
+                    
+                    <div style="margin-bottom: 24px; max-width: 300px;">
+                        <label class="spotify-label" for="cluster-count-input">Number of Clusters (K)</label>
+                        <select id="cluster-count-input" class="spotify-input">
+                            <option value="3">3 Clusters</option>
+                            <option value="4" selected>4 Clusters (Recommended)</option>
+                            <option value="5">5 Clusters</option>
+                        </select>
+                    </div>
+                    
+                    <button class="btn-spotify" id="btn-local-analysis" onclick="executeLocalAnalysis()">
+                        <i class="fa-solid fa-chart-simple"></i> Run Local Clustering
+                    </button>
+                </div>
+                
+                <div id="cluster-results-card" style="display: none;">
+                    <h2 class="page-title" style="font-size: 20px; margin-bottom: 16px;">NLP Clustering Outputs</h2>
+                    <div class="cluster-grid" id="cluster-grid-container">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+                </div>
+            </section>
+            
+            <!-- STEP 4: AI ANALYSIS PANEL -->
+            <section class="step-panel" id="panel-step-4">
+                <div class="spotify-card">
+                    <h3 class="card-title">Token-Efficient Gemini Analysis</h3>
+                    <p class="card-description">
+                        Instead of sending the entire dataset of hundreds of reviews to Gemini (which would blow our API rate limits), the engine sends only the 3-5 representative reviews identified for each cluster. Gemini performs root-cause and opportunity synthesis and returns a strict structured JSON payload defining the product themes and feature suggestions.
+                    </p>
+                    <button class="btn-spotify" id="btn-ai-analysis" onclick="executeAIAnalysis()">
+                        <i class="fa-solid fa-brain"></i> Synthesize with Gemini
+                    </button>
+                </div>
+                
+                <div class="ai-results-container" id="ai-results-container" style="display: none;">
+                    <!-- Populated dynamically via JS -->
+                </div>
+            </section>
+            
+            <!-- STEP 5: INSIGHTS DASHBOARD PANEL -->
+            <section class="step-panel" id="panel-step-5">
+                
+                <!-- Dashboard Filters -->
+                <div class="dashboard-filters">
+                    <div style="flex-grow: 1;">
+                        <label class="spotify-label" for="filter-rating">Filter by Rating</label>
+                        <select id="filter-rating" class="spotify-input" onchange="refreshDashboard()">
+                            <option value="">All Ratings</option>
+                            <option value="5">5 Stars</option>
+                            <option value="4">4 Stars</option>
+                            <option value="3">3 Stars</option>
+                            <option value="2">2 Stars</option>
+                            <option value="1">1 Star</option>
+                        </select>
+                    </div>
+                    <div style="flex-grow: 1;">
+                        <label class="spotify-label" for="filter-sentiment">Filter by Sentiment</label>
+                        <select id="filter-sentiment" class="spotify-input" onchange="refreshDashboard()">
+                            <option value="">All Sentiments</option>
+                            <option value="Positive">Positive</option>
+                            <option value="Neutral">Neutral</option>
+                            <option value="Negative">Negative</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- Metrics Bar -->
+                <div class="stats-grid">
+                    <div class="stat-item" style="border-bottom: 3px solid var(--spotify-green);">
+                        <div class="stat-val" id="dash-stat-total">0</div>
+                        <div class="stat-label">Reviews Analyzed</div>
+                    </div>
+                    <div class="stat-item" style="border-bottom: 3px solid var(--spotify-green);">
+                        <div class="stat-val" id="dash-stat-pos">0%</div>
+                        <div class="stat-label">Positive Sentiment</div>
+                    </div>
+                    <div class="stat-item" style="border-bottom: 3px solid var(--spotify-red);">
+                        <div class="stat-val" id="dash-stat-neg">0%</div>
+                        <div class="stat-label">Negative Sentiment</div>
+                    </div>
+                    <div class="stat-item" style="border-bottom: 3px solid var(--spotify-yellow);">
+                        <div class="stat-val" id="dash-stat-priority">0</div>
+                        <div class="stat-label">High Priority Themes</div>
+                    </div>
+                </div>
+                
+                <!-- Charts Row -->
+                <div class="dashboard-grid">
+                    <div class="chart-card">
+                        <div class="card-title">Sentiment & Feedback Composition</div>
+                        <div class="chart-container" id="chart-sentiment"></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="card-title">Rating Distribution</div>
+                        <div class="chart-container" id="chart-rating"></div>
+                    </div>
+                </div>
+                
+                <div class="chart-card" style="margin-bottom: 24px; min-height: 300px;">
+                    <div class="card-title">Review Volume by Cluster</div>
+                    <div class="chart-container" id="chart-clusters"></div>
+                </div>
+                
+                <!-- Actionable Product Feature Roadmap Table -->
+                <div class="spotify-card">
+                    <h3 class="card-title">Actionable Product Feature Roadmap</h3>
+                    <div class="spotify-table-container">
+                        <table class="spotify-table">
+                            <thead>
+                                <tr>
+                                    <th>Theme & Priority</th>
+                                    <th>Technical Root Cause</th>
+                                    <th>Target User Segment</th>
+                                    <th>Suggested Product Feature</th>
+                                    <th>Business Value Proposition</th>
+                                </tr>
+                            </thead>
+                            <tbody id="roadmap-table-body">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <!-- Filtered Reviews Feed -->
+                <div class="spotify-card">
+                    <h3 class="card-title">Detailed User Reviews Feed</h3>
+                    <div class="reviews-feed" id="reviews-feed-container">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+                
+                <div style="text-align: right; margin-top: 24px;">
+                    <button class="btn-spotify" onclick="nextStep()" style="border-radius: 20px; padding: 12px 24px; font-weight: 700;">
+                        Next: Export Results <i class="fa-solid fa-arrow-right" style="margin-left: 8px;"></i>
+                    </button>
+                </div>
+            </section>
+            
+            <!-- STEP 6: EXPORTS PANEL -->
+            <section class="step-panel" id="panel-step-6">
+                <div class="export-grid">
+                    <div class="export-card" onclick="downloadExport('csv')">
+                        <i class="fa-solid fa-file-csv export-icon"></i>
+                        <h4 style="margin: 0 0 8px 0;">CSV Dataset</h4>
+                        <p style="color: var(--spotify-text-secondary); font-size: 12px; margin: 0;">Download all processed user reviews with sentiments and K-Means cluster IDs.</p>
+                    </div>
+                    <div class="export-card" onclick="downloadExport('json')">
+                        <i class="fa-solid fa-file-code export-icon" style="color: #4fc3f7;"></i>
+                        <h4 style="margin: 0 0 8px 0;">JSON Analysis</h4>
+                        <p style="color: var(--spotify-text-secondary); font-size: 12px; margin: 0;">Export full structured JSON containing keywords, representatives, and AI insights.</p>
+                    </div>
+                    <div class="export-card" onclick="downloadExport('report')">
+                        <i class="fa-solid fa-file-lines export-icon" style="color: var(--spotify-yellow);"></i>
+                        <h4 style="margin: 0 0 8px 0;">Markdown PM Report</h4>
+                        <p style="color: var(--spotify-text-secondary); font-size: 12px; margin: 0;">Get a pre-formatted PM insights report suitable for fellowship portfolios.</p>
+                    </div>
+                </div>
+                
+                <div class="spotify-card">
+                    <h3 class="card-title">Portfolio Report Preview</h3>
+                    <div class="report-preview-box" id="report-preview">
+                        Loading report preview...
+                    </div>
+                </div>
+            </section>
+            
+        </main>
+        
+        <!-- 3. BOTTOM CONTROL & NAVIGATION BAR -->
+        <footer class="player-bar">
+            <!-- Left Info -->
+            <div class="player-left">
+                <div class="player-track-info">
+                    <span class="player-track-title" id="playbar-step-name">1. Review Collection</span>
+                    <span class="player-track-artist" id="playbar-status">Waiting for user input...</span>
+                </div>
+            </div>
+            
+            <!-- Center Controls -->
+            <div class="player-center">
+                <div class="player-controls">
+                    <button class="btn-player" id="btn-player-prev" onclick="prevStep()" title="Previous Step">
+                        <i class="fa-solid fa-backward-step"></i>
+                    </button>
+                    <button class="btn-player btn-play-pause" id="btn-player-play" onclick="triggerActiveStepAction()" title="Run Step Action">
+                        <i class="fa-solid fa-play"></i>
+                    </button>
+                    <button class="btn-player" id="btn-player-next" onclick="nextStep()" title="Next Step">
+                        <i class="fa-solid fa-forward-step"></i>
+                    </button>
+                </div>
+                
+                <div class="player-progress-container">
+                    <span class="player-progress-time" id="progress-step-current">Step 1</span>
+                    <div class="player-progress-bar-bg" onclick="handleProgressBarClick(event)" title="Jump to step">
+                        <div class="player-progress-bar-fill" id="playbar-progress-fill"></div>
+                    </div>
+                    <span class="player-progress-time">Step 6</span>
+                </div>
+            </div>
+            
+            <!-- Right Tools -->
+            <div class="player-right">
+                <button class="log-terminal-toggle" onclick="toggleLogTerminal()">
+                    <i class="fa-solid fa-terminal"></i> Console Logs
+                </button>
+            </div>
+        </footer>
+        
+        <!-- 4. SLIDE-UP LOG TERMINAL -->
+        <div class="log-terminal-container" id="log-terminal">
+            <div class="log-header">
+                <div class="log-title"><i class="fa-solid fa-keyboard"></i> Pipeline Stream Logs</div>
+                <button class="log-close" onclick="toggleLogTerminal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="log-body" id="log-body-stream">
+                <div class="log-line System">[System] Discovery Engine loaded. Waiting to initialize review scrape...</div>
+            </div>
+        </div>
+        
+    </div>
+
+    <!-- UI Logic Controller -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
